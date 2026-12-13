@@ -1,4 +1,4 @@
-# verify (not for merge): catch the PyPy test jobs that run ~46 min until the runner is lost.
+# verify (not for merge): the PyPy tests with 2 xdist workers instead of auto (4), under the watchdog.
 on:
   push:
 permissions: { }
@@ -27,5 +27,5 @@ jobs:
         run: |
           nproc; free -m
           python3 ci/probe/watchdog.py --max-seconds 1200 --min-avail-mib 1500 -- \
-            uv -v run --python pypy-3.11 --locked pytest --numprocesses=auto \
+            uv -v run --python pypy-3.11 --locked pytest --numprocesses=2 \
               --hypothesis-profile=${HYPOTHESIS_PROFILE} -v --durations=30 tests/
