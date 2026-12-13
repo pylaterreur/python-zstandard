@@ -80,11 +80,19 @@ read_decompressor_iterator(ZstdDecompressorIterator *self) {
     /* If it produced output data, return it. */
     if (self->output.pos) {
         if (self->output.pos < self->outSize) {
-            if (safe_pybytes_resize(&chunk, self->output.pos)) {
-                Py_XDECREF(chunk);
+            /* Return a copy of the right size instead of shrinking the chunk
+               in place, like ZstdCompressionIterator does. Short reads from
+               the source make every chunk short, and some allocators (macOS
+               on x86_64) are very slow to shrink many allocations that stay
+               alive. */
+            PyObject *shortChunk = PyBytes_FromStringAndSize(
+                PyBytes_AS_STRING(chunk), self->output.pos);
+            Py_DECREF(chunk);
+            if (!shortChunk) {
                 result.errored = 1;
                 return result;
             }
+            chunk = shortChunk;
         }
     }
     else {
