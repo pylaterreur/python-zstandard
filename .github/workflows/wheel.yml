@@ -38,6 +38,12 @@ jobs:
           - 'musllinux_1_1'
           - 'musllinux_1_2'
         exclude:
+          # verify (not for merge): only the s390x musllinux jobs.
+          - arch: 'aarch64'
+          - arch: 'i686'
+          - arch: 'ppc64le'
+          - arch: 'x86_64'
+          - abi: 'manylinux'
           # Cancel out abi - image mismatch.
           - abi: 'manylinux'
             image: 'musllinux_1_1'
@@ -121,6 +127,7 @@ jobs:
           path: ./wheelhouse/*.whl
 
   macos:
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -162,6 +169,7 @@ jobs:
           path: ./wheelhouse/*.whl
 
   windows:
+    if: false
     strategy:
       fail-fast: false
       matrix:
