@@ -14,49 +14,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - 'ubuntu-26.04'
-          - 'ubuntu-26.04-arm'
-          - 'macos-26'
-          - 'macos-26-intel'
-          - 'windows-2025'
-          - 'windows-11-arm'
-        py:
-          - '3.11'
-          - '3.12'
-          - '3.13'
-          - '3.14'
-          - '3.14t'
-          - '3.15'
-          - '3.15t'
-        arch:
-          - 'arm64'
-          - 'x86'
-          - 'x64'
-        exclude:
-          - os: 'ubuntu-26.04'
-            arch: 'arm64'
-          - os: 'ubuntu-26.04'
-            arch: 'x86'
-          - os: 'ubuntu-26.04-arm'
-            arch: 'x86'
-          - os: 'ubuntu-26.04-arm'
-            arch: 'x64'
-          - os: 'macos-26-intel'
-            arch: 'arm64'
-          - os: 'macos-26-intel'
-            arch: 'x86'
-          - os: 'macos-26'
-            arch: 'x86'
-          - os: 'macos-26'
-            arch: 'x64'
-          - os: 'windows-2025'
-            arch: 'arm64'
-          - os: 'windows-11-arm'
-            arch: 'x86'
-          - os: 'windows-11-arm'
-            arch: 'x64'
-
+        # verify (not for merge): a reduced matrix.
+        include:
+          - { os: 'ubuntu-26.04', py: '3.13', arch: 'x64' }
+          - { os: 'ubuntu-26.04', py: '3.14t', arch: 'x64' }
+          - { os: 'macos-26-intel', py: '3.13', arch: 'x64' }
+          - { os: 'macos-26', py: '3.13', arch: 'arm64' }
+          - { os: 'windows-2025', py: '3.13', arch: 'x64' }
     runs-on: ${{ matrix.os }}
     env:
       # Enable fuzzing tests, other expensive tests.
