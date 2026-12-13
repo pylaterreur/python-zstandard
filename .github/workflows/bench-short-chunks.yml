@@ -1,0 +1,33 @@
+# verify (not for merge): A/B benchmark of read_to_iter() short chunks, main vs this branch.
+on:
+  push:
+permissions: { }
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['macos-26-intel', 'macos-26', 'ubuntu-26.04']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          path: fix
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.10"
+      - name: Build main (HEAD~2) and this branch (HEAD~1)
+        run: |
+          git -C fix worktree add ../base HEAD~2
+          git -C fix log --oneline -3
+          uv venv --python 3.13 venv-base
+          uv pip install --python venv-base ./base
+          uv venv --python 3.13 venv-fix
+          uv pip install --python venv-fix ./fix
+      - name: Benchmark (A = main, B = this branch)
+        run: |
+          mkdir work && cd work
+          ../venv-base/bin/python -I ../fix/ci/probe/bench_short_chunks.py ../venv-base/bin/python ../venv-fix/bin/python 9
