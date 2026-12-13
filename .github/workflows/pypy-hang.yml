@@ -1,4 +1,4 @@
-# verify (not for merge): catch the PyPy test jobs that run ~46 min until the runner is lost.
+# verify (not for merge): memory use of the CPython test steps (C and CFFI backends), as in test.yml.
 on:
   push:
 permissions: { }
@@ -7,7 +7,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+        rep: [1, 2]
+        py: ['3.13', '3.14t']
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     env:
@@ -23,9 +24,16 @@ jobs:
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "0.13.10"
-      - name: Test (as pypy.yml) under a memory and time watchdog
+      - name: C backend (as test.yml) under a memory and time watchdog
         run: |
           nproc; free -m
-          python3 ci/probe/watchdog.py --max-seconds 1200 --min-avail-mib 1500 -- \
-            uv -v run --python pypy-3.11 --locked pytest --numprocesses=auto \
-              --hypothesis-profile=${HYPOTHESIS_PROFILE} -v --durations=30 tests/
+          python3 ci/probe/watchdog.py --max-seconds 1500 --min-avail-mib 1500 -- \
+            uv -v run --python ${{ matrix.py }} --locked pytest --numprocesses=auto \
+              --hypothesis-profile=${HYPOTHESIS_PROFILE} -v --durations=10 tests/
+      - name: CFFI backend (as test.yml) under a memory and time watchdog
+        env:
+          PYTHON_ZSTANDARD_IMPORT_POLICY: 'cffi'
+        run: |
+          python3 ci/probe/watchdog.py --max-seconds 1500 --min-avail-mib 1500 -- \
+            uv -v run --python ${{ matrix.py }} --locked -w cffi pytest --numprocesses=auto \
+              --hypothesis-profile=${HYPOTHESIS_PROFILE} -v --durations=10 tests/
