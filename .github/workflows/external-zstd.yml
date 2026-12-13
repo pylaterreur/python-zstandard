@@ -69,3 +69,10 @@ jobs:
           export LDFLAGS="-L${ZSTD_PREFIX}/lib"
           export ARCHFLAGS="-arch arm64"
           python -m pip install --config-settings=--global-option=--system-zstd .
+
+      - name: Show linked zstd (verify only)
+        run: |
+          cd /
+          python -c 'import zstandard as z, zstandard.backend_c as c; print(z.backend, z.ZSTD_VERSION, c.__file__)'
+          otool -L "$(python -c 'import zstandard.backend_c as c; print(c.__file__)')"
+          lipo -info "$(python -c 'import zstandard.backend_c as c; print(c.__file__)')"
