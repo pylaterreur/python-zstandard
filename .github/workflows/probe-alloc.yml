@@ -1,0 +1,28 @@
+# verify (not for merge): allocator behaviour behind slow read_to_iter(read_size=1) on macOS.
+on:
+  push:
+permissions: { }
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['macos-26', 'macos-26-intel', 'ubuntu-26.04']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.10"
+      - name: System info
+        run: |
+          uname -a; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize 2>/dev/null || nproc
+      - name: libc malloc/realloc pattern
+        run: |
+          uv run --python 3.13 --locked python ci/probe/probe_malloc.py
+      - name: zstandard read_to_iter write_size sweep
+        run: |
+          uv run --python 3.13 --locked python ci/probe/probe_alloc.py
