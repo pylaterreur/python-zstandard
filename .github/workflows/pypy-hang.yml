@@ -1,0 +1,31 @@
+# verify (not for merge): catch the PyPy test jobs that run ~46 min until the runner is lost.
+on:
+  push:
+permissions: { }
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    env:
+      ZSTD_SLOW_TESTS: '1'
+      ZSTD_WARNINGS_AS_ERRORS: '1'
+      HYPOTHESIS_PROFILE: 'ci'
+      PYTHONDEVMODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.10"
+      - name: Test (as pypy.yml) under a memory and time watchdog
+        run: |
+          nproc; free -m
+          python3 ci/probe/watchdog.py --max-seconds 1200 --min-avail-mib 1500 -- \
+            uv -v run --python pypy-3.11 --locked pytest --numprocesses=auto \
+              --hypothesis-profile=${HYPOTHESIS_PROFILE} -v --durations=30 tests/
